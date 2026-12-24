@@ -1,0 +1,17 @@
+{
+  "name": "OtterWP Sale Scheduler",
+  "blocks": {
+    "app_embed": {
+      "name": "Sale Scheduler Core"
+    },
+    "spend_progress_bar": {
+      "name": "Sale Progress Bars"
+    },
+    "bulk_tier_table": {
+      "name": "Bulk Volume Tier Table"
+    },
+    "promo_badge": {
+      "name": "Sale Promo Badges"
+    }
+  }
+}

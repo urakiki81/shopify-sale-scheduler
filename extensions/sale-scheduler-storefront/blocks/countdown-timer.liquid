@@ -1,0 +1,46 @@
+{% assign wss_rules = app.metafields.sale_scheduler.active_rules.value | default: shop.metafields['$app:sale_scheduler'].active_rules.value %}
+{% if wss_rules != blank %}
+  <div
+    class="wss-countdown-timer-mount"
+    {% if product %}data-wss-product-id="gid://shopify/Product/{{ product.id }}"{% endif %}
+    data-wss-label="{{ block.settings.custom_label | escape }}"
+    data-wss-style="{{ block.settings.style }}"
+    style="margin: {{ block.settings.margin_y }}px 0;"
+    {{ block.shopify_attributes }}
+  ></div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Sale Countdown Timer",
+  "target": "section",
+  "templates": ["product", "index", "collection", "cart"],
+  "settings": [
+    {
+      "type": "text",
+      "id": "custom_label",
+      "label": "Heading Override (optional)",
+      "placeholder": "Leave blank to use App Settings"
+    },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Display Style",
+      "options": [
+        { "value": "cards", "label": "4-Box Countdown Cards" },
+        { "value": "inline", "label": "Compact Inline Bar" }
+      ],
+      "default": "cards"
+    },
+    {
+      "type": "range",
+      "id": "margin_y",
+      "label": "Vertical Spacing (px)",
+      "min": 0,
+      "max": 32,
+      "step": 4,
+      "default": 12
+    }
+  ]
+}
+{% endschema %}

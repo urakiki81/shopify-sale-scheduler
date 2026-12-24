@@ -1,0 +1,28 @@
+{% assign wss_rules = app.metafields.sale_scheduler.active_rules.value | default: shop.metafields['$app:sale_scheduler'].active_rules.value %}
+{% if wss_rules != blank and product %}
+  <div
+    class="wss-promo-badge-mount"
+    data-wss-product-id="gid://shopify/Product/{{ product.id }}"
+    style="margin: {{ block.settings.margin_y }}px 0;"
+    {{ block.shopify_attributes }}
+  ></div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Sale Promo Badges",
+  "target": "section",
+  "templates": ["product"],
+  "settings": [
+    {
+      "type": "range",
+      "id": "margin_y",
+      "label": "Vertical Spacing (px)",
+      "min": 0,
+      "max": 32,
+      "step": 4,
+      "default": 8
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,68 @@
+{% assign wss_rules = app.metafields.sale_scheduler.active_rules.value | default: shop.metafields['$app:sale_scheduler'].active_rules.value %}
+{% assign wss_settings = app.metafields.sale_scheduler.display_settings.value | default: shop.metafields['$app:sale_scheduler'].display_settings.value %}
+
+{% if wss_rules != blank %}
+  {{ 'wss-storefront.css' | asset_url | stylesheet_tag }}
+  <script id="wss-storefront-data" type="application/json">
+    {
+      "rulesPayload": {{ wss_rules | json }},
+      "displaySettings": {{ wss_settings | json }},
+      "moneyFormat": {{ shop.money_format | json }},
+      "currency": {{ cart.currency.iso_code | json }},
+      "currentProductId": {% if product %}{{ product.id | prepend: 'gid://shopify/Product/' | json }}{% else %}null{% endif %},
+      "currentProductHandle": {% if product %}{{ product.handle | json }}{% else %}null{% endif %},
+      "currentProductPriceCents": {% if product %}{{ product.selected_or_first_available_variant.price | json }}{% else %}null{% endif %},
+      "currentVariantId": {% if product %}{{ product.selected_or_first_available_variant.id | json }}{% else %}null{% endif %},
+      "currentTemplate": {{ template.name | json }},
+      "embedSettings": {
+        "enableAnnouncementBar": {{ block.settings.enable_announcement_bar | json }},
+        "enableSaleBadges": {{ block.settings.enable_sale_badges | json }},
+        "enableSalePrices": {{ block.settings.enable_sale_prices | json }},
+        "enableAutoGift": {{ block.settings.enable_auto_gift | json }},
+        "enableBogoModal": {{ block.settings.enable_bogo_modal | json }}
+      }
+    }
+  </script>
+  <div id="wss-announcement-bar-root" aria-live="polite"></div>
+  <div id="wss-bogo-modal-root" aria-live="polite"></div>
+  <script src="{{ 'wss-storefront.js' | asset_url }}" defer></script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Sale Scheduler Core",
+  "target": "body",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_sale_badges",
+      "label": "Show Sale badges on discounted products",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sale_prices",
+      "label": "Show live discounted sale prices on storefront",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_announcement_bar",
+      "label": "Enable auto-synced top sale announcement bar",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_auto_gift",
+      "label": "Enable automatic free gift cart sync",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_bogo_modal",
+      "label": "Enable BOGO claim modal popup",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

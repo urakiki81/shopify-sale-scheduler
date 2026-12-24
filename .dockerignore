@@ -1,0 +1,12 @@
+node_modules
+build
+.git
+.env
+.env.*
+!.env.example
+prisma/dev.sqlite
+prisma/dev.sqlite-journal
+.shopify
+.react-router
+*.log
+.DS_Store

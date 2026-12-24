@@ -1,0 +1,19 @@
+[[extensions]]
+name = "t:name"
+handle = "discount-calendar-link"
+type = "admin_link"
+uid = "discount-calendar-link-ext"
+
+  [[extensions.targeting]]
+  target = "admin.discount-index.action.link"
+  url = "/app"
+
+[[extensions]]
+name = "t:name"
+handle = "discount-details-calendar-link"
+type = "admin_link"
+uid = "discount-details-calendar-link-ext"
+
+  [[extensions.targeting]]
+  target = "admin.discount-details.action.link"
+  url = "/app"

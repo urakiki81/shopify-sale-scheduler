@@ -1,0 +1,50 @@
+[
+  {
+    "name": "list_scheduled_sales",
+    "description": "Search and list scheduled, active, paused, or ended sale campaigns in OtterWP Sale Scheduler (Amount Off Products, Amount Off Order, Buy X Get Y, Free Shipping, Bulk Tiers, and Free Gift).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["all", "active", "scheduled", "paused", "ended"],
+          "description": "Filter campaigns by status."
+        },
+        "discountType": {
+          "type": "string",
+          "enum": [
+            "all",
+            "simple",
+            "total_spend",
+            "buy_x_for_y_discount",
+            "free_shipping",
+            "bulk_discount",
+            "free_products"
+          ],
+          "description": "Filter campaigns by promotion type."
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional search text matching campaign name or sale code."
+        },
+        "limit": {
+          "type": "number",
+          "description": "Maximum number of campaigns to return (default 20, max 50)."
+        }
+      }
+    }
+  },
+  {
+    "name": "get_sale_analytics",
+    "description": "Get campaign revenue, total discounts given, attributed orders, units sold, and top-performing sale products and campaigns from OtterWP Sale Scheduler.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "number",
+          "description": "Number of days to summarize (7 to 90, default 30)."
+        }
+      }
+    }
+  }
+]

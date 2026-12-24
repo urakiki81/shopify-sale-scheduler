@@ -1,0 +1,42 @@
+{% assign wss_rules = app.metafields.sale_scheduler.active_rules.value | default: shop.metafields['$app:sale_scheduler'].active_rules.value %}
+{% if wss_rules != blank and product %}
+  <div
+    class="wss-bulk-tier-mount"
+    data-wss-product-id="gid://shopify/Product/{{ product.id }}"
+    data-wss-variant-id="{{ product.selected_or_first_available_variant.id }}"
+    data-wss-product-price="{{ product.selected_or_first_available_variant.price }}"
+    data-wss-display-style="{{ block.settings.display_style }}"
+    style="margin: {{ block.settings.margin_y }}px 0;"
+    {{ block.shopify_attributes }}
+  ></div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Bulk Volume Tier Table",
+  "target": "section",
+  "templates": ["product"],
+  "settings": [
+    {
+      "type": "select",
+      "id": "display_style",
+      "label": "Display Style",
+      "options": [
+        { "value": "app_default", "label": "Use App Settings" },
+        { "value": "table", "label": "Pricing Table" },
+        { "value": "badges", "label": "Tier Badges / Chips" }
+      ],
+      "default": "app_default"
+    },
+    {
+      "type": "range",
+      "id": "margin_y",
+      "label": "Vertical Spacing (px)",
+      "min": 0,
+      "max": 40,
+      "step": 4,
+      "default": 16
+    }
+  ]
+}
+{% endschema %}

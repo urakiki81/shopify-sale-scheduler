@@ -1,0 +1,81 @@
+# Shopify Discount Function API (2025-10) Input Schema
+# Refresh directly from Shopify anytime with: `shopify app function schema`
+
+scalar Decimal
+scalar Date
+scalar ID
+
+enum DiscountClass {
+  PRODUCT
+  ORDER
+  SHIPPING
+}
+
+type MoneyV2 {
+  amount: Decimal!
+  currencyCode: String!
+}
+
+type CartLineCost {
+  subtotalAmount: MoneyV2!
+  amountPerQuantity: MoneyV2!
+  totalAmount: MoneyV2!
+}
+
+type Product {
+  id: ID!
+}
+
+type ProductVariant {
+  id: ID!
+  product: Product!
+}
+
+type CustomProduct {
+  title: String!
+}
+
+union Merchandise = ProductVariant | CustomProduct
+
+type CartLine {
+  id: ID!
+  quantity: Int!
+  cost: CartLineCost!
+  merchandise: Merchandise!
+}
+
+type CartDeliveryGroup {
+  id: ID!
+}
+
+type Cart {
+  lines: [CartLine!]!
+  deliveryGroups: [CartDeliveryGroup!]!
+}
+
+type LocalTime {
+  date: Date!
+}
+
+type Shop {
+  localTime: LocalTime!
+}
+
+type Metafield {
+  value: String!
+}
+
+type Discount {
+  discountClasses: [DiscountClass!]!
+  metafield(namespace: String, key: String!): Metafield
+}
+
+type Input {
+  cart: Cart!
+  shop: Shop!
+  discount: Discount!
+}
+
+schema {
+  query: Input
+}

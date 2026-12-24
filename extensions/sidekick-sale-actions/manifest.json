@@ -1,0 +1,10 @@
+{
+  "admin.app.intent.link": {
+    "instructions": "create-instructions.md",
+    "intents": [
+      {
+        "schema": "create-sale-schema.json"
+      }
+    ]
+  }
+}

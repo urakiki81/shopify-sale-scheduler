@@ -1,0 +1,29 @@
+{
+  "$schema": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/intent.json",
+  "value": {
+    "type": "string",
+    "description": "Campaign ID from list_scheduled_sales",
+    "mapTo": "query_param",
+    "fieldName": "campaignId"
+  },
+  "inputSchema": {
+    "$ref": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/application/campaign.json",
+    "type": "object",
+    "properties": {
+      "id": { "type": "string", "description": "Campaign ID", "mapTo": "query_param", "fieldName": "campaignId" },
+      "name": { "type": "string", "description": "Updated title", "mapTo": "query_param" },
+      "startsAt": { "type": "string", "description": "New ISO 8601 start date/time", "mapTo": "query_param" },
+      "endsAt": { "type": "string", "description": "New ISO 8601 end date/time", "mapTo": "query_param" },
+      "discountMethod": { "type": "string", "enum": ["automatic", "code"], "description": "automatic or code", "mapTo": "query_param" },
+      "discountCode": { "type": "string", "description": "Coupon code", "mapTo": "query_param" },
+      "discountMode": { "type": "string", "enum": ["percentage", "fixed"], "description": "percentage or fixed", "mapTo": "query_param" },
+      "discountValue": { "type": "number", "description": "Updated percent or amount", "mapTo": "query_param" },
+      "minSubtotal": { "type": "number", "description": "Updated min subtotal", "mapTo": "query_param" },
+      "minQuantity": { "type": "number", "description": "Updated min quantity", "mapTo": "query_param" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": { "id": { "type": "string" } }
+  }
+}

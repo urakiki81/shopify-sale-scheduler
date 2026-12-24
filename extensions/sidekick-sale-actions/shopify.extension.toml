@@ -1,0 +1,33 @@
+[[extensions]]
+name = "Create Scheduled Sale"
+description = "Create and schedule a new sale or discount campaign on the OtterWP Sale Scheduler calendar (Amount Off Products, Amount Off Order, Buy X Get Y, Free Shipping, Bulk Tiers, or Free Gift)."
+handle = "sidekick-create-sale"
+type = "admin_link"
+uid = "sidekick-create-sale-ext"
+
+  [[extensions.targeting]]
+  target = "admin.app.intent.link"
+  url = "/app"
+  instructions = "./create-instructions.md"
+
+    [[extensions.targeting.intents]]
+    type = "application/campaign"
+    action = "create"
+    schema = "./create-sale-schema.json"
+
+[[extensions]]
+name = "Edit or Reschedule Sale"
+description = "Edit, reschedule, move dates, or update discount settings on an existing OtterWP Sale Scheduler campaign."
+handle = "sidekick-edit-sale"
+type = "admin_link"
+uid = "sidekick-edit-sale-ext"
+
+  [[extensions.targeting]]
+  target = "admin.app.intent.link"
+  url = "/app"
+  instructions = "./edit-instructions.md"
+
+    [[extensions.targeting.intents]]
+    type = "application/campaign"
+    action = "edit"
+    schema = "./edit-sale-schema.json"

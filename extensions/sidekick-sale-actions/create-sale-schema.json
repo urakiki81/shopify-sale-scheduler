@@ -1,0 +1,31 @@
+{
+  "$schema": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/intent.json",
+  "inputSchema": {
+    "$ref": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/application/campaign.json",
+    "type": "object",
+    "properties": {
+      "name": { "type": "string", "description": "Campaign title", "mapTo": "query_param" },
+      "discountType": {
+        "type": "string",
+        "enum": ["simple", "total_spend", "buy_x_for_y_discount", "free_shipping", "bulk_discount", "free_products"],
+        "description": "Sale type",
+        "mapTo": "query_param"
+      },
+      "startsAt": { "type": "string", "description": "ISO 8601 start date/time", "mapTo": "query_param" },
+      "endsAt": { "type": "string", "description": "ISO 8601 end date/time", "mapTo": "query_param" },
+      "discountMethod": { "type": "string", "enum": ["automatic", "code"], "description": "automatic or code", "mapTo": "query_param" },
+      "discountCode": { "type": "string", "description": "Coupon code", "mapTo": "query_param" },
+      "discountMode": { "type": "string", "enum": ["percentage", "fixed"], "description": "percentage or fixed", "mapTo": "query_param" },
+      "discountValue": { "type": "number", "description": "Discount percent or amount", "mapTo": "query_param" },
+      "minSubtotal": { "type": "number", "description": "Minimum subtotal", "mapTo": "query_param" },
+      "minQuantity": { "type": "number", "description": "Minimum quantity", "mapTo": "query_param" },
+      "buyQuantity": { "type": "number", "description": "BOGO buy qty", "mapTo": "query_param" },
+      "getQuantity": { "type": "number", "description": "BOGO get qty", "mapTo": "query_param" },
+      "bogoEffectType": { "type": "string", "enum": ["free", "percentage", "amount"], "description": "BOGO reward type", "mapTo": "query_param" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": { "id": { "type": "string" } }
+  }
+}

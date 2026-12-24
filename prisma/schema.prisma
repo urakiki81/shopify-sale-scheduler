@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+
+  @@index([shop, isOnline])
+}
+
+model ShopSettings {
+  id                  String   @id @default(cuid())
+  shop                String   @unique
+  ianaTimezone        String   @default("UTC")
+  currencyCode        String   @default("USD")
+  shopifyDiscountId   String?
+  aiProvider          String   @default("openai")
+  aiApiKeyEnc         String?
+  aiModel             String   @default("gpt-4o-mini")
+  aiEndpoint          String   @default("")
+  displaySettingsJson String   @default("{}")
+  onboardingDismissed Boolean  @default(false)
+  lastCronRunAt       DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([lastCronRunAt])
+}
+
+model Campaign {
+  id                  String             @id @default(cuid())
+  shop                String
+  saleCode            String
+  name                String
+  discountType        String
+  status              String             @default("scheduled")
+  startsAt            DateTime
+  endsAt              DateTime
+  configJson          String             @default("{}")
+  priceApplied        Boolean            @default(false)
+  shopifyDiscountId   String?
+  shopifyDiscountKind String?
+  isAiGenerated       Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  items          SimpleSaleItem[]
+  snapshots      PriceSnapshot[]
+  attributions   OrderAttribution[]
+
+  @@unique([shop, saleCode])
+  @@index([shop, startsAt, endsAt])
+  @@index([shop, discountType])
+  @@index([shop, shopifyDiscountId])
+  @@index([shop, status, startsAt, endsAt])
+  @@index([shop, priceApplied])
+}
+
+model SimpleSaleItem {
+  id           String   @id @default(cuid())
+  campaignId   String
+  shop         String
+  productId    String
+  variantId    String
+  productTitle String
+  variantTitle String   @default("")
+  sku          String   @default("")
+  imageUrl     String   @default("")
+  regularPrice Float
+  salePrice    Float
+  collectionId String?
+
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, variantId])
+  @@index([shop, variantId])
+  @@index([shop, productId, variantId])
+}
+
+model PriceSnapshot {
+  id                     String    @id @default(cuid())
+  shop                   String
+  campaignId             String
+  productId              String
+  variantId              String
+  originalPrice          String
+  originalCompareAtPrice String?
+  appliedSalePrice       String
+  appliedAt              DateTime  @default(now())
+  restoredAt             DateTime?
+
+  campaign               Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([shop, variantId, restoredAt])
+  @@index([campaignId])
+}
+
+model OrderAttribution {
+  id             String   @id @default(cuid())
+  shop           String
+  orderId        String
+  orderName      String   @default("")
+  campaignId     String
+  revenue        Float    @default(0)
+  discountTotal  Float    @default(0)
+  itemsCount     Int      @default(0)
+  currencyCode   String   @default("USD")
+  productsJson   String   @default("[]")
+  cancelled      Boolean  @default(false)
+  orderCreatedAt DateTime
+  createdAt      DateTime @default(now())
+
+  campaign       Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([shop, orderId, campaignId])
+  @@index([shop, orderCreatedAt])
+  @@index([campaignId])
+}

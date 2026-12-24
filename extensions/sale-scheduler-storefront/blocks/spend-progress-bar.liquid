@@ -1,0 +1,39 @@
+{% assign wss_rules = app.metafields.sale_scheduler.active_rules.value | default: shop.metafields['$app:sale_scheduler'].active_rules.value %}
+{% if wss_rules != blank %}
+  <div
+    class="wss-progress-bars-mount"
+    data-wss-bar-filter="{{ block.settings.bar_type }}"
+    style="margin: {{ block.settings.margin_y }}px 0;"
+    {{ block.shopify_attributes }}
+  ></div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Sale Progress Bars",
+  "target": "section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "bar_type",
+      "label": "Promotion Progress Bars to Display",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "All Active Spend / Gift / Shipping Bars" },
+        { "value": "total_spend", "label": "Total Spend Discount Only" },
+        { "value": "free_products", "label": "Free Gift with Spend Only" },
+        { "value": "free_shipping", "label": "Free Shipping Threshold Only" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "margin_y",
+      "label": "Vertical Spacing (px)",
+      "min": 0,
+      "max": 40,
+      "step": 4,
+      "default": 12
+    }
+  ]
+}
+{% endschema %}

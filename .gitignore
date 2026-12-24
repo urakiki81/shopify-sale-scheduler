@@ -1,0 +1,12 @@
+node_modules/
+build/
+.react-router/
+.shopify/
+.env
+.env.local
+prisma/*.sqlite
+prisma/*.sqlite-journal
+dist/
+coverage/
+.DS_Store
+*.log

@@ -1,0 +1,14 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "Sale Scheduler Sidekick Tools"
+description = "Search scheduled sales, active promotions, discount codes, and campaign revenue analytics in OtterWP Sale Scheduler."
+handle = "sidekick-sale-tools"
+type = "ui_extension"
+uid = "sidekick-sale-tools-ext"
+
+  [[extensions.targeting]]
+  module = "./src/index.js"
+  target = "admin.app.tools.data"
+  tools = "./tools.json"
+  instructions = "./instructions.md"
