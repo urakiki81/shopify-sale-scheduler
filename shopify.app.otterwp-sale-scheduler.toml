@@ -2,7 +2,7 @@
 
 client_id = "6e3703941faeaca37144c86144217ac2"
 name = "otterwp-sale-scheduler"
-application_url = "https://example.com"
+application_url = "https://shopify-sale-scheduler-production.up.railway.app"
 embedded = true
 
 [build]
@@ -41,8 +41,8 @@ scopes = "read_discounts,read_inventory,read_orders,read_products,write_discount
 
 [auth]
 redirect_urls = [
-  "https://example.com/auth/callback",
-  "https://example.com/auth/shopify/callback",
-  "https://example.com/api/auth/callback",
-  "https://example.com/api/auth"
+  "https://shopify-sale-scheduler-production.up.railway.app/auth/callback",
+  "https://shopify-sale-scheduler-production.up.railway.app/auth/shopify/callback",
+  "https://shopify-sale-scheduler-production.up.railway.app/api/auth/callback",
+  "https://shopify-sale-scheduler-production.up.railway.app/api/auth"
 ]
