@@ -1338,8 +1338,13 @@
     const productLinks = document.querySelectorAll('a[href*="/products/"]');
 
     productLinks.forEach((link) => {
-      // Skip links inside the main product info section of a product page
-      if (link.closest(".product__info-wrapper, .product-info, product-info")) {
+      // Skip product-detail info, cart pages/drawers, navigation, headers, footers, and predictive search
+      if (
+        boot.currentTemplate === "cart" ||
+        link.closest(
+          ".product__info-wrapper, .product-info, product-info, cart-drawer, cart-drawer-component, cart-items, cart-items-component, .cart-drawer, .cart-items, .cart-item, .cart__items, [id*='cart'], [id*='Cart'], header, nav, footer, predictive-search, .predictive-search, .menu-drawer",
+        )
+      ) {
         return;
       }
       const href = link.getAttribute("href") || "";
@@ -1349,10 +1354,10 @@
       const hit = handleLookup.get(handle);
       if (!hit) return;
 
-      const card =
-        link.closest(
-          ".card-wrapper, .product-card-wrapper, product-card, .product-card, .grid__item, .card",
-        ) || link.parentElement;
+      // Only attach badges/price previews to real product grid cards (never bare text/cart links)
+      const card = link.closest(
+        ".card-wrapper, .product-card-wrapper, product-card, .product-card, .product-grid__item, .grid__item, .card",
+      );
       if (!card || processedCards.has(card)) return;
       processedCards.add(card);
 

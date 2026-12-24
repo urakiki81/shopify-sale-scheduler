@@ -1,42 +1,41 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "6e3703941faeaca37144c86144217ac2"
-name = "OtterWP Sale Scheduler"
+name = "Otterwp Sale Scheduler"
 application_url = "https://shopify-sale-scheduler-production.up.railway.app"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
 
-[sidekick]
-extensions_summary = "Create, edit, reschedule, search, and analyze Shopify sales and discounts in OtterWP Sale Scheduler, including Amount Off Products, Amount Off Order, Buy X Get Y, Free Shipping, Bulk Tiered Discounts, and Free Gifts on an interactive promo calendar."
-
 [webhooks]
 api_version = "2026-10"
 
   [[webhooks.subscriptions]]
-  topics = ["app/uninstalled"]
   uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
 
   [[webhooks.subscriptions]]
-  topics = ["orders/paid", "orders/create", "orders/cancelled"]
-  uri = "/webhooks/orders/paid"
-
-  [[webhooks.subscriptions]]
-  topics = ["products/update"]
   uri = "/webhooks/products/update"
+  topics = [ "products/update" ]
 
   [[webhooks.subscriptions]]
-  topics = ["discounts/create", "discounts/update", "discounts/delete"]
+  uri = "/webhooks/orders/paid"
+  topics = [ "orders/paid", "orders/cancelled", "orders/create" ]
+
+  [[webhooks.subscriptions]]
   uri = "/webhooks/discounts"
+  topics = [ "discounts/update", "discounts/delete", "discounts/create" ]
 
   [[webhooks.subscriptions]]
-  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
   uri = "/webhooks/compliance"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_discounts,read_inventory,read_orders,read_products,write_discounts,write_products"
+optional_scopes = [ ]
+use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
@@ -46,8 +45,13 @@ redirect_urls = [
   "https://shopify-sale-scheduler-production.up.railway.app/api/auth"
 ]
 
+[sidekick]
+extensions_summary = "Create, edit, reschedule, search, and analyze Shopify sales and discounts in OtterWP Sale Scheduler, including Amount Off Products, Amount Off Order, Buy X Get Y, Free Shipping, Bulk Tiered Discounts, and Free Gifts on an interactive promo calendar."
+
 [network_access]
-allowed_navigation_hosts = []
-allowed_sources = [
-  "https://shopify-sale-scheduler-production.up.railway.app"
-]
+allowed_navigation_hosts = [ ]
+allowed_sources = [ "https://shopify-sale-scheduler-production.up.railway.app" ]
+
+[legal_compliance]
+buyer_privacy_policy_url = "https://www.otterwp.io/privacy-policy/"
+buyer_terms_of_service_url = "https://www.otterwp.io/terms-and-conditions/"
