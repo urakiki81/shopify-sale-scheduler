@@ -15,16 +15,15 @@ include_config_on_deploy = true
 extensions_summary = "Create, edit, reschedule, search, and analyze Shopify sales and discounts in OtterWP Sale Scheduler, including Amount Off Products, Amount Off Order, Buy X Get Y, Free Shipping, Bulk Tiered Discounts, and Free Gifts on an interactive promo calendar."
 
 [webhooks]
-api_version = "2027-01"
+api_version = "2026-10"
 
   [[webhooks.subscriptions]]
   topics = ["app/uninstalled"]
   uri = "/webhooks/app/uninstalled"
 
-  # Re-enable after toggling Level 1 Protected Customer Data in Partner Dashboard -> API access:
-  # [[webhooks.subscriptions]]
-  # topics = ["orders/paid", "orders/create", "orders/cancelled"]
-  # uri = "/webhooks/orders/paid"
+  [[webhooks.subscriptions]]
+  topics = ["orders/paid", "orders/create", "orders/cancelled"]
+  uri = "/webhooks/orders/paid"
 
   [[webhooks.subscriptions]]
   topics = ["products/update"]
