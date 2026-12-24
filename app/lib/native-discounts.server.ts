@@ -475,7 +475,6 @@ export async function syncCampaignToShopifyDiscount(
   const startsAt = campaign.startsAt.toISOString();
   const endsAt = campaign.endsAt.toISOString();
   const title = campaign.name;
-  const uniqueFallbackTitle = `${campaign.name} (${campaign.startsAt.toISOString().slice(0, 10)} · ${campaign.saleCode.replace(/^(wss_|sale_)/, "")})`;
 
   const isUniqueTitleError = (
     errs?: Array<{ field?: string[]; message: string }>,
@@ -483,6 +482,49 @@ export async function syncCampaignToShopifyDiscount(
     Boolean(
       errs?.some((e) => e.message.toLowerCase().includes("must be unique")),
     );
+
+  let appliedTitle = title;
+
+  async function submitWithUniqueTitle<
+    TJson,
+    TNode extends { userErrors?: Array<{ field?: string[]; message: string }> },
+  >(
+    submitFn: (discountTitle: string) => Promise<TJson>,
+    getNode: (json: TJson) => TNode | undefined,
+  ): Promise<{ json: TJson; node: TNode | undefined }> {
+    let json = await submitFn(title);
+    let node = getNode(json);
+
+    if (isCodeMethod || !isUniqueTitleError(node?.userErrors)) {
+      return { json, node };
+    }
+
+    // Wait briefly and retry the exact title once in case Shopify was still
+    // releasing the title from the just-deleted previous node of this campaign.
+    await new Promise((r) => setTimeout(r, 250));
+    json = await submitFn(title);
+    node = getNode(json);
+    if (!isUniqueTitleError(node?.userErrors)) {
+      return { json, node };
+    }
+
+    // Another automatic discount in Shopify already owns this exact title.
+    // Use a clean human-readable number instead of a random hash/date suffix.
+    for (let suffix = 2; suffix <= 10; suffix++) {
+      const candidate = `${title} (${suffix})`;
+      json = await submitFn(candidate);
+      node = getNode(json);
+      if (!isUniqueTitleError(node?.userErrors)) {
+        appliedTitle = candidate;
+        warnings.push(
+          `Shopify requires automatic discounts to have unique titles. Because another discount is already named "${title}", this one was saved as "${candidate}".`,
+        );
+        return { json, node };
+      }
+    }
+
+    return { json, node };
+  }
 
   let createdId: string | null = null;
   let createdKind: string | null = null;
@@ -494,6 +536,7 @@ export async function syncCampaignToShopifyDiscount(
     await prisma.campaign.update({
       where: { id: campaign.id },
       data: {
+        ...(appliedTitle !== campaign.name ? { name: appliedTitle } : {}),
         shopifyDiscountId: createdId,
         shopifyDiscountKind: createdKind,
       },
@@ -564,15 +607,11 @@ export async function syncCampaignToShopifyDiscount(
           };
         };
 
-        let json = await submitBasic(title);
-        let node = isCodeMethod
-          ? json.data?.discountCodeBasicCreate
-          : json.data?.discountAutomaticBasicCreate;
-
-        if (!isCodeMethod && isUniqueTitleError(node?.userErrors)) {
-          json = await submitBasic(uniqueFallbackTitle);
-          node = json.data?.discountAutomaticBasicCreate;
-        }
+        const { json, node } = await submitWithUniqueTitle(submitBasic, (j) =>
+          isCodeMethod
+            ? j.data?.discountCodeBasicCreate
+            : j.data?.discountAutomaticBasicCreate,
+        );
 
         createdId = isCodeMethod
           ? (json.data?.discountCodeBasicCreate?.codeDiscountNode?.id ?? null)
@@ -678,15 +717,11 @@ export async function syncCampaignToShopifyDiscount(
           };
         };
 
-        let json = await submitOrder(title);
-        let node = isCodeMethod
-          ? json.data?.discountCodeBasicCreate
-          : json.data?.discountAutomaticBasicCreate;
-
-        if (!isCodeMethod && isUniqueTitleError(node?.userErrors)) {
-          json = await submitOrder(uniqueFallbackTitle);
-          node = json.data?.discountAutomaticBasicCreate;
-        }
+        const { json, node } = await submitWithUniqueTitle(submitOrder, (j) =>
+          isCodeMethod
+            ? j.data?.discountCodeBasicCreate
+            : j.data?.discountAutomaticBasicCreate,
+        );
 
         createdId = isCodeMethod
           ? (json.data?.discountCodeBasicCreate?.codeDiscountNode?.id ?? null)
@@ -840,15 +875,11 @@ export async function syncCampaignToShopifyDiscount(
           };
         };
 
-        let json = await submitBxgy(title);
-        let node = isCodeMethod
-          ? json.data?.discountCodeBxgyCreate
-          : json.data?.discountAutomaticBxgyCreate;
-
-        if (!isCodeMethod && isUniqueTitleError(node?.userErrors)) {
-          json = await submitBxgy(uniqueFallbackTitle);
-          node = json.data?.discountAutomaticBxgyCreate;
-        }
+        const { json, node } = await submitWithUniqueTitle(submitBxgy, (j) =>
+          isCodeMethod
+            ? j.data?.discountCodeBxgyCreate
+            : j.data?.discountAutomaticBxgyCreate,
+        );
 
         createdId = isCodeMethod
           ? (json.data?.discountCodeBxgyCreate?.codeDiscountNode?.id ?? null)
@@ -956,15 +987,11 @@ export async function syncCampaignToShopifyDiscount(
         };
       };
 
-      let json = await submitShip(title);
-      let node = isCodeMethod
-        ? json.data?.discountCodeFreeShippingCreate
-        : json.data?.discountAutomaticFreeShippingCreate;
-
-      if (!isCodeMethod && isUniqueTitleError(node?.userErrors)) {
-        json = await submitShip(uniqueFallbackTitle);
-        node = json.data?.discountAutomaticFreeShippingCreate;
-      }
+      const { json, node } = await submitWithUniqueTitle(submitShip, (j) =>
+        isCodeMethod
+          ? j.data?.discountCodeFreeShippingCreate
+          : j.data?.discountAutomaticFreeShippingCreate,
+      );
 
       createdId = isCodeMethod
         ? (json.data?.discountCodeFreeShippingCreate?.codeDiscountNode?.id ??
