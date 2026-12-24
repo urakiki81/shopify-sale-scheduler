@@ -163,7 +163,7 @@ export async function saveCampaign(
 
       if (conflicts.length > 0) {
         const names = conflicts
-          .map((c) => `"${c.campaignName}" (${c.saleCode})`)
+          .map((c) => `"${c.campaignName}"`)
           .join(", ");
         return {
           ok: false,

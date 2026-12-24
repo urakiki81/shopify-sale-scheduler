@@ -102,10 +102,8 @@ export default function CampaignsPage() {
             {c.name}
           </Text>
           {codeLabel && <Badge tone="info">{codeLabel}</Badge>}
+          {c.isAiGenerated && <Badge tone="magic">AI</Badge>}
         </InlineStack>
-        <Text as="span" variant="bodySm" tone="subdued">
-          {c.saleCode} {c.isAiGenerated ? "· ✨ AI" : ""}
-        </Text>
       </BlockStack>,
       <span
         key={`${c.id}-t`}

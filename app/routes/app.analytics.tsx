@@ -31,7 +31,7 @@ export default function AnalyticsPage() {
       DISCOUNT_TYPE_META[c.discountType as DiscountType] ??
       DISCOUNT_TYPE_META.simple;
     return [
-      `${c.name} (${c.saleCode})`,
+      c.name,
       meta.shortLabel,
       <Badge key={c.id} tone={c.status === "active" ? "success" : undefined}>
         {c.status}

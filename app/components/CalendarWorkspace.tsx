@@ -1137,7 +1137,7 @@ export function CalendarWorkspace({
           {contextMenu.campaign ? (
             <>
               <div className="wss-context-menu-header">
-                {contextMenu.campaign.name} ({contextMenu.campaign.saleCode})
+                {contextMenu.campaign.name}
               </div>
               <button
                 type="button"
@@ -1182,18 +1182,6 @@ export function CalendarWorkspace({
                 }}
               >
                 Export Sale (CSV)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(contextMenu.campaign!.saleCode);
-                  shopify.toast.show(
-                    `Copied ID: ${contextMenu.campaign!.saleCode}`,
-                  );
-                  setContextMenu(null);
-                }}
-              >
-                Copy Sale ID ({contextMenu.campaign.saleCode})
               </button>
               <button
                 type="button"

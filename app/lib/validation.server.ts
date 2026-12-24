@@ -169,5 +169,5 @@ export function isCatalogPriceSale(discountType: DiscountType | string): boolean
 
 export function generateSaleCode(): string {
   const rand = Math.random().toString(36).slice(2, 10);
-  return `wss_${rand}`;
+  return `sale_${rand}`;
 }

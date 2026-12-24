@@ -475,7 +475,7 @@ export async function syncCampaignToShopifyDiscount(
   const startsAt = campaign.startsAt.toISOString();
   const endsAt = campaign.endsAt.toISOString();
   const title = campaign.name;
-  const uniqueFallbackTitle = `${campaign.name} (${campaign.startsAt.toISOString().slice(0, 10)} · ${campaign.saleCode.replace(/^wss_/, "")})`;
+  const uniqueFallbackTitle = `${campaign.name} (${campaign.startsAt.toISOString().slice(0, 10)} · ${campaign.saleCode.replace(/^(wss_|sale_)/, "")})`;
 
   const isUniqueTitleError = (
     errs?: Array<{ field?: string[]; message: string }>,

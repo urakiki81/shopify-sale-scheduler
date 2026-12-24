@@ -187,8 +187,7 @@ export function CampaignAnalyticsModal({
               </InlineStack>
               <Text as="span" variant="bodySm" tone="subdued">
                 {new Date(campaign.startsAt).toLocaleDateString()} –{" "}
-                {new Date(campaign.endsAt).toLocaleDateString()} ·{" "}
-                <code>{campaign.saleCode}</code>
+                {new Date(campaign.endsAt).toLocaleDateString()}
               </Text>
             </InlineStack>
           </Box>
