@@ -33,12 +33,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const json = (await res.json()) as {
         data?: { shop?: { ianaTimezone: string; currencyCode: string } };
       };
-      settings = await prisma.shopSettings.create({
-        data: {
-          shop,
-          ianaTimezone: json.data?.shop?.ianaTimezone || "UTC",
-          currencyCode: json.data?.shop?.currencyCode || "USD",
-        },
+      const ianaTimezone = json.data?.shop?.ianaTimezone || "UTC";
+      const currencyCode = json.data?.shop?.currencyCode || "USD";
+      settings = await prisma.shopSettings.upsert({
+        where: { shop },
+        create: { shop, ianaTimezone, currencyCode },
+        update: { ianaTimezone, currencyCode },
       });
     } catch {
       settings = await prisma.shopSettings.upsert({

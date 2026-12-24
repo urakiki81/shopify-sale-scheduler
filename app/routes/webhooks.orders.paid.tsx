@@ -8,10 +8,18 @@ import { authenticate } from "../shopify.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, topic, payload } = await authenticate.webhook(request);
-  const orderPayload = payload as ShopifyOrderWebhookPayload;
+  const orderPayload = payload as ShopifyOrderWebhookPayload | null;
+
+  if (!orderPayload || (!orderPayload.id && !orderPayload.admin_graphql_api_id)) {
+    return new Response(null, { status: 200 });
+  }
+
+  const normalizedTopic = String(topic || "")
+    .toUpperCase()
+    .replace("/", "_");
 
   try {
-    if (topic === "ORDERS_CANCELLED" || topic === "orders/cancelled") {
+    if (normalizedTopic === "ORDERS_CANCELLED") {
       await markOrderCancelled(shop, orderPayload.id);
     } else {
       await recordOrderAttribution(shop, orderPayload);
@@ -20,5 +28,5 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     console.error(`Error processing ${topic} for ${shop}:`, err);
   }
 
-  return new Response();
+  return new Response(null, { status: 200 });
 };
