@@ -46,3 +46,9 @@ redirect_urls = [
   "https://shopify-sale-scheduler-production.up.railway.app/api/auth/callback",
   "https://shopify-sale-scheduler-production.up.railway.app/api/auth"
 ]
+
+[network_access]
+allowed_navigation_hosts = []
+allowed_sources = [
+  "https://shopify-sale-scheduler-production.up.railway.app"
+]

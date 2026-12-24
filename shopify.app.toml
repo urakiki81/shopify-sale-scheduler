@@ -51,3 +51,7 @@ redirect_urls = [
 
 [pos]
 embedded = false
+
+[network_access]
+allowed_navigation_hosts = []
+allowed_sources = []
