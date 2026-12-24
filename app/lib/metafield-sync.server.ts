@@ -936,8 +936,8 @@ function buildSidekickCampaignDetails(
   }
 }
 
-  // 4c. Build full Sidekick summary payload (ALL campaign types & statuses + 30-day analytics)
-  const [allShopCampaigns, analytics30d] = await Promise.all([
+  // 4c. Build full Sidekick summary payload (ALL campaign types & statuses + lifetime & 30-day analytics)
+  const [allShopCampaigns, analytics30d, lifetimeRows] = await Promise.all([
     prisma.campaign.findMany({
       where: { shop },
       include: { items: true },
@@ -945,7 +945,25 @@ function buildSidekickCampaignDetails(
       take: 60,
     }),
     getMonthlyAnalytics(shop, 30),
+    prisma.orderAttribution.groupBy({
+      by: ["campaignId"],
+      where: { shop, cancelled: false },
+      _count: { _all: true },
+      _sum: { revenue: true, discountTotal: true, itemsCount: true },
+    }),
   ]);
+
+  const lifetimeByCampaign = new Map(
+    lifetimeRows.map((row) => [
+      row.campaignId,
+      {
+        orders: row._count._all,
+        unitsSold: row._sum.itemsCount ?? 0,
+        revenue: Math.round((row._sum.revenue ?? 0) * 100) / 100,
+        discountTotal: Math.round((row._sum.discountTotal ?? 0) * 100) / 100,
+      },
+    ]),
+  );
 
   const sidekickSummary = {
     syncedAt: now.toISOString(),
@@ -959,6 +977,12 @@ function buildSidekickCampaignDetails(
         cfg = {};
       }
       const enriched = buildSidekickCampaignDetails(c, cfg, currencyCode);
+      const lifetime = lifetimeByCampaign.get(c.id) ?? {
+        orders: 0,
+        unitsSold: 0,
+        revenue: 0,
+        discountTotal: 0,
+      };
       return {
         id: c.id,
         saleCode: c.saleCode,
@@ -981,6 +1005,7 @@ function buildSidekickCampaignDetails(
         },
         itemsCount: c.items.length,
         shopifyDiscountId: c.shopifyDiscountId ?? null,
+        lifetimePerformance: lifetime,
       };
     }),
     analytics: {
