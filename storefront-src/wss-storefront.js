@@ -708,25 +708,72 @@
 
       const cfg = rule.config || {};
       const colMap = rule.resolvedCollectionProductIds || {};
-      const buyItems = cfg.buyItems || [];
-      const getItems = cfg.getItems || [];
+      const buyItems = Array.isArray(cfg.buyItems) ? cfg.buyItems : [];
+      const getItems = Array.isArray(cfg.getItems) ? cfg.getItems : [];
       if (buyItems.length === 0 || getItems.length === 0) continue;
 
-      const hasBuyInCart = buyItems.every((b) => {
-        let qty = 0;
-        for (const item of cart.items || []) {
-          const pGid = productGidFromItem(item);
-          if (b.type === "product" && pGid === b.id) qty += item.quantity;
-          if (b.type === "collection" && (colMap[b.id] || []).includes(pGid)) {
-            qty += item.quantity;
+      const matchesAnyTarget = (item, targets) => {
+        const pGid = productGidFromItem(item);
+        const vGid = variantGidFromItem(item);
+        return targets.some((t) => {
+          if (t.type === "variant") return vGid === t.id;
+          if (t.type === "product") {
+            if (pGid !== t.id) return false;
+            if (Array.isArray(t.variantIds) && t.variantIds.length > 0) {
+              return t.variantIds.includes(vGid);
+            }
+            return true;
           }
-        }
-        return qty >= (b.qty || 1);
-      });
+          if (t.type === "collection") {
+            return (colMap[t.id] || []).includes(pGid);
+          }
+          return false;
+        });
+      };
 
-      const hasGetInCart = getItems.some((g) =>
-        (cart.items || []).some((item) => productGidFromItem(item) === g.id),
+      const buyConditionType = cfg.buyConditionType || "quantity";
+      const requiredBuyQty = Math.max(
+        1,
+        Number(cfg.buyQuantity || buyItems[0]?.qty || 1),
       );
+      const requiredBuyAmount = Math.max(0, Number(cfg.buyAmount || 0));
+      const rewardQty = Math.max(
+        1,
+        Number(cfg.getQuantity || getItems[0]?.qty || 1),
+      );
+
+      let qualifyingBuyQty = 0;
+      let qualifyingBuyCents = 0;
+      let getItemsInCartQty = 0;
+      let overlapQty = 0;
+
+      for (const item of cart.items || []) {
+        const isBuy = matchesAnyTarget(item, buyItems);
+        const isGet = matchesAnyTarget(item, getItems);
+        if (isBuy) {
+          qualifyingBuyQty += item.quantity || 0;
+          qualifyingBuyCents += item.final_line_price || item.line_price || 0;
+        }
+        if (isGet) {
+          getItemsInCartQty += item.quantity || 0;
+        }
+        if (isBuy && isGet) {
+          overlapQty += item.quantity || 0;
+        }
+      }
+
+      const hasBuyInCart =
+        buyConditionType === "amount"
+          ? requiredBuyAmount > 0 &&
+            qualifyingBuyCents / 100 >= requiredBuyAmount
+          : qualifyingBuyQty >= requiredBuyQty;
+
+      // If Buy & Get target the same product (e.g., Buy 1 Get 1 Free on Product A),
+      // trigger popup when shopper has added the Buy qty (1) but hasn't added the Get qty (2nd) yet!
+      const hasGetInCart =
+        overlapQty > 0
+          ? getItemsInCartQty >= requiredBuyQty + rewardQty
+          : getItemsInCartQty >= rewardQty;
 
       if (hasBuyInCart && !hasGetInCart) {
         shown.push(rule.saleCode);
@@ -737,26 +784,42 @@
         }
 
         const reward = getItems[0];
-        const rewardVariantNum = gidToNumericId(reward.variantId);
-        const rewardQty = Math.max(1, Number(reward.qty || 1));
+        const rawRewardVariant =
+          reward.variantId ||
+          (Array.isArray(reward.variantIds) ? reward.variantIds[0] : null) ||
+          (reward.type === "variant" ? reward.id : null);
+        const rewardVariantNum = gidToNumericId(rawRewardVariant);
+        const effectType = cfg.discountEffectType || "free";
         const pct = Number(cfg.discountPercentage || 100);
-        const offerLabel = pct === 100 ? "FREE" : `${pct}% OFF`;
+        const amtOff = Number(cfg.discountAmountOff || 0);
+        const offerLabel =
+          effectType === "amount" && amtOff > 0
+            ? `${formatMoney(amtOff)} OFF`
+            : effectType === "free" || pct >= 100
+              ? "FREE"
+              : `${pct}% OFF`;
+        const rewardImgHtml = reward.imageUrl
+          ? `<img src="${escapeHtml(reward.imageUrl)}" alt="${escapeHtml(reward.title || "Reward")}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;flex-shrink:0;" />`
+          : "";
 
         modalRoot.innerHTML = `
           <div class="wss-modal-overlay" role="dialog" aria-modal="true">
             <div class="wss-modal-dialog">
               <button type="button" class="wss-modal-close" aria-label="Close">&times;</button>
-              <h3 style="margin:0 0 8px;">${escapeHtml(display.bogoModalTitle || "Claim Your BOGO Deal!")}</h3>
-              <p style="margin:0 0 12px;color:#4b5563;font-size:14px;">
-                You unlocked <strong>${escapeHtml(offerLabel)}</strong> on <strong>${escapeHtml(reward.title)}</strong>!
-                ${
-                  rewardVariantNum
-                    ? "Click below to add it directly to your cart — your discount applies automatically at checkout."
-                    : "Add it to your cart and your discount applies automatically at checkout."
-                }
-              </p>
+              <h3 style="margin:0 0 10px;">${escapeHtml(display.bogoModalTitle || "Claim Your BOGO Deal!")}</h3>
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+                ${rewardImgHtml}
+                <p style="margin:0;color:#4b5563;font-size:14px;line-height:1.45;">
+                  You unlocked <strong>${rewardQty > 1 ? `${rewardQty}× ` : ""}${escapeHtml(offerLabel)}</strong> on <strong>${escapeHtml(reward.title || "your reward item")}</strong>!
+                  ${
+                    rewardVariantNum
+                      ? "Click below to add it directly to your cart — your discount applies automatically at checkout."
+                      : "Add it to your cart and your discount applies automatically at checkout."
+                  }
+                </p>
+              </div>
               <button type="button" class="wss-modal-cta" id="wss-bogo-claim-btn">
-                ${rewardVariantNum ? `Add ${escapeHtml(reward.title)} to Cart (${escapeHtml(offerLabel)})` : "Got it, Shop Reward"}
+                ${rewardVariantNum ? `Add ${escapeHtml(reward.title || "Reward")} to Cart (${escapeHtml(offerLabel)})` : "Got it, Shop Reward"}
               </button>
             </div>
           </div>
