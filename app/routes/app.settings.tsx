@@ -51,6 +51,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return {
     shop,
+    apiKey: process.env.SHOPIFY_API_KEY || "",
     displaySettings,
     billing,
     activeCatalogCount,
@@ -150,7 +151,9 @@ export default function SettingsPage() {
   };
 
   const storeHandle = data.shop.replace(/\.myshopify\.com$/i, "");
-  const themeEditorUrl = `https://admin.shopify.com/store/${storeHandle}/themes/current/editor?context=apps`;
+  const themeEditorUrl = data.apiKey
+    ? `https://admin.shopify.com/store/${storeHandle}/themes/current/editor?context=apps&activateAppId=${encodeURIComponent(data.apiKey)}/app-embed`
+    : `https://admin.shopify.com/store/${storeHandle}/themes/current/editor?context=apps`;
 
   return (
     <Page
@@ -194,8 +197,8 @@ export default function SettingsPage() {
                 <Button url={data.billing.managePlansUrl} target="_top">
                   Manage Plan
                 </Button>
-                <Button url={themeEditorUrl} target="_top">
-                  Open Theme Editor
+                <Button variant="primary" url={themeEditorUrl} target="_top">
+                  Enable Storefront Embed
                 </Button>
               </InlineStack>
             </InlineStack>

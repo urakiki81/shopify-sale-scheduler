@@ -13,6 +13,7 @@ import {
 
 interface OnboardingChecklistCardProps {
   shop: string;
+  apiKey?: string;
   hasCampaigns: boolean;
   onDismissed: () => void;
   onSyncNow?: () => void;
@@ -20,6 +21,7 @@ interface OnboardingChecklistCardProps {
 
 export function OnboardingChecklistCard({
   shop,
+  apiKey,
   hasCampaigns,
   onDismissed,
   onSyncNow,
@@ -31,7 +33,9 @@ export function OnboardingChecklistCard({
   const [sidekickCopied, setSidekickCopied] = useState(false);
 
   const storeHandle = shop.replace(/\.myshopify\.com$/i, "");
-  const themeEditorUrl = `https://admin.shopify.com/store/${storeHandle}/themes/current/editor?context=apps`;
+  const themeEditorUrl = apiKey
+    ? `https://admin.shopify.com/store/${storeHandle}/themes/current/editor?context=apps&activateAppId=${encodeURIComponent(apiKey)}/app-embed`
+    : `https://admin.shopify.com/store/${storeHandle}/themes/current/editor?context=apps`;
 
   const completedCount =
     (themeClicked ? 1 : 0) +
@@ -117,16 +121,17 @@ export function OnboardingChecklistCard({
                   </InlineStack>
                   <Button
                     size="micro"
+                    variant="primary"
                     url={themeEditorUrl}
                     target="_top"
                     onClick={() => setThemeClicked(true)}
                   >
-                    Theme Editor
+                    Enable Embed
                   </Button>
                 </InlineStack>
                 <Text as="p" variant="bodySm" tone="subdued">
-                  Turn on <strong>Sale Scheduler Core</strong> for auto banners
-                  &amp; countdowns.
+                  Opens Theme Editor with <strong>Sale Scheduler Core</strong>{" "}
+                  toggled on — just click <strong>Save</strong>.
                 </Text>
               </BlockStack>
             </Box>

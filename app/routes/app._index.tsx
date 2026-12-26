@@ -77,6 +77,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return {
     shop,
+    apiKey: process.env.SHOPIFY_API_KEY || "",
     currencyCode: settings.currencyCode,
     ianaTimezone: settings.ianaTimezone,
     hasDiscountNode: Boolean(settings.shopifyDiscountId),
@@ -231,6 +232,7 @@ export default function AppCalendarPage() {
         {!onboardingDismissed && (
           <OnboardingChecklistCard
             shop={data.shop}
+            apiKey={data.apiKey}
             hasCampaigns={data.campaigns.length > 0}
             onDismissed={() => setOnboardingDismissed(true)}
             onSyncNow={async () => {
