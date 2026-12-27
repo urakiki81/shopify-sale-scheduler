@@ -931,7 +931,7 @@ export function SimpleSaleModal({
               onClearButtonClick={() => setQuickSearch("")}
               autoComplete="off"
             />
-            <InlineStack align="space-between" blockAlign="center" wrap>
+            <InlineStack align="space-between" blockAlign="center" gap="300" wrap>
               <div className="wss-sale-pills">
                 <button
                   type="button"
@@ -974,14 +974,14 @@ export function SimpleSaleModal({
               </div>
 
               {effectiveGrouped && (
-                <InlineStack gap="150">
+                <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
                   <Button size="micro" onClick={handleExpandAll}>
                     Expand All
                   </Button>
                   <Button size="micro" onClick={handleCollapseAll}>
                     Collapse All
                   </Button>
-                </InlineStack>
+                </div>
               )}
             </InlineStack>
           </BlockStack>
