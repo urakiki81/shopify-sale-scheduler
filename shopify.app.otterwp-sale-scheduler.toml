@@ -2,7 +2,7 @@
 
 client_id = "6e3703941faeaca37144c86144217ac2"
 name = "Otterwp Sale Scheduler"
-application_url = "https://shopify-sale-scheduler-production.up.railway.app"
+application_url = "https://otterwp-sale-scheduler.up.railway.app"
 embedded = true
 
 [build]
@@ -39,10 +39,9 @@ use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
-  "https://shopify-sale-scheduler-production.up.railway.app/auth/callback",
-  "https://shopify-sale-scheduler-production.up.railway.app/auth/shopify/callback",
-  "https://shopify-sale-scheduler-production.up.railway.app/api/auth/callback",
-  "https://shopify-sale-scheduler-production.up.railway.app/api/auth"
+  "https://otterwp-sale-scheduler.up.railway.app/auth/callback",
+  "https://otterwp-sale-scheduler.up.railway.app/api/auth/callback",
+  "https://otterwp-sale-scheduler.up.railway.app/api/auth"
 ]
 
 [sidekick]
@@ -50,7 +49,7 @@ extensions_summary = "Create, edit, reschedule, search, and analyze Shopify sale
 
 [network_access]
 allowed_navigation_hosts = [ ]
-allowed_sources = [ "https://shopify-sale-scheduler-production.up.railway.app" ]
+allowed_sources = [ "https://otterwp-sale-scheduler.up.railway.app" ]
 
 [legal_compliance]
 buyer_privacy_policy_url = "https://www.otterwp.io/privacy-policy/"
