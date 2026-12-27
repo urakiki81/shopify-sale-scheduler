@@ -155,8 +155,13 @@
 }
 
 .wss-calendar-card .fc .fc-daygrid-day,
-.wss-calendar-card .fc .fc-daygrid-day-frame {
-  cursor: pointer;
+.wss-calendar-card .fc .fc-daygrid-day-frame,
+.wss-calendar-card .fc .fc-daygrid-day-top,
+.wss-calendar-card .fc .fc-daygrid-day-number,
+.wss-calendar-card .fc .fc-daygrid-day-events,
+.wss-calendar-card .fc .fc-daygrid-day-bg,
+.wss-calendar-card .fc .fc-timegrid-slot-lane {
+  cursor: pointer !important;
 }
 
 .wss-calendar-card .fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
