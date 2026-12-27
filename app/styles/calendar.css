@@ -19,10 +19,20 @@
   --fc-today-bg-color: #eff6ff;
 }
 
+.wss-calendar-card .fc .fc-toolbar-chunk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .wss-calendar-card .fc .fc-button-group {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.wss-calendar-card .fc .fc-today-button {
+  margin-left: 0 !important;
 }
 
 .wss-calendar-card .fc .fc-button,
