@@ -277,18 +277,41 @@ export function SimpleSaleModal({
     }
   }, [open, editingCampaign, sidekickPrefill, defaultStartIso, defaultEndIso]);
 
-  const computeSalePrice = (regularPrice: number): number => {
-    const val = parseFloat(bulkValue);
+  const computeSalePriceFor = (
+    regularPrice: number,
+    mode: "percentage" | "fixed_off" | "set_price",
+    valRaw: string,
+  ): number => {
+    const val = parseFloat(valRaw);
     if (Number.isNaN(val) || val < 0) return regularPrice;
     let next = regularPrice;
-    if (bulkMode === "percentage") {
+    if (mode === "percentage") {
       next = regularPrice * (1 - Math.min(100, val) / 100);
-    } else if (bulkMode === "fixed_off") {
+    } else if (mode === "fixed_off") {
       next = Math.max(0, regularPrice - val);
     } else {
       next = Math.max(0, val);
     }
     return Math.round(next * 100) / 100;
+  };
+
+  const computeSalePrice = (regularPrice: number): number =>
+    computeSalePriceFor(regularPrice, bulkMode, bulkValue);
+
+  const handleNativeDiscountChange = (
+    nextMode: "percentage" | "fixed_off" | "set_price",
+    nextValue: string,
+  ) => {
+    setBulkMode(nextMode);
+    setBulkValue(nextValue);
+    if (deliveryMode === "native_discount") {
+      setItems((prev) =>
+        prev.map((item) => ({
+          ...item,
+          salePrice: computeSalePriceFor(item.regularPrice, nextMode, nextValue),
+        })),
+      );
+    }
   };
 
   const handlePickProducts = async () => {
@@ -718,18 +741,24 @@ export function SimpleSaleModal({
             ) : info.isDiscounted ? (
               <span className="wss-discount-pct-pill">-{info.pctOff}%</span>
             ) : null}
-            <div style={{ width: 115 }}>
-              <TextField
-                label="Sale price"
-                labelHidden
-                prefix={currencyCode}
-                type="number"
-                step={0.01}
-                value={String(item.salePrice)}
-                onChange={(val) => updateItemPrice(item.variantId, val)}
-                autoComplete="off"
-              />
-            </div>
+            {deliveryMode === "catalog_price" ? (
+              <div style={{ width: 115 }}>
+                <TextField
+                  label="Sale price"
+                  labelHidden
+                  prefix={currencyCode}
+                  type="number"
+                  step={0.01}
+                  value={String(item.salePrice)}
+                  onChange={(val) => updateItemPrice(item.variantId, val)}
+                  autoComplete="off"
+                />
+              </div>
+            ) : (
+              <Text as="span" variant="bodyMd" fontWeight="semibold" tone="success">
+                {currencyCode} {item.salePrice.toFixed(2)}
+              </Text>
+            )}
             <Button
               variant="plain"
               icon={XIcon}
@@ -767,9 +796,24 @@ export function SimpleSaleModal({
           },
         ]}
         value={deliveryMode}
-        onChange={(v) =>
-          setDeliveryMode(v as "native_discount" | "catalog_price")
-        }
+        onChange={(v) => {
+          const nextEngine = v as "native_discount" | "catalog_price";
+          setDeliveryMode(nextEngine);
+          if (nextEngine === "native_discount") {
+            const safeMode = bulkMode === "set_price" ? "percentage" : bulkMode;
+            setBulkMode(safeMode);
+            setItems((prev) =>
+              prev.map((item) => ({
+                ...item,
+                salePrice: computeSalePriceFor(
+                  item.regularPrice,
+                  safeMode,
+                  bulkValue,
+                ),
+              })),
+            );
+          }
+        }}
         helpText={
           deliveryMode === "native_discount"
             ? "Creates a real Shopify Discount inside Shopify Admin → Discounts that starts & stops automatically."
@@ -825,7 +869,7 @@ export function SimpleSaleModal({
         </label>
       </InlineGrid>
 
-      {items.length > 0 && (
+      {(deliveryMode === "native_discount" || items.length > 0) && (
         <Box
           background="bg-surface-secondary"
           padding="300"
@@ -834,36 +878,61 @@ export function SimpleSaleModal({
           <InlineStack gap="200" blockAlign="end" wrap={false}>
             <div style={{ flex: 1 }}>
               <Select
-                label="Bulk Update Sale Prices"
-                options={[
-                  { label: "Percentage off (%)", value: "percentage" },
-                  {
-                    label: `Fixed amount off (${currencyCode})`,
-                    value: "fixed_off",
-                  },
-                  {
-                    label: `Set exact sale price (${currencyCode})`,
-                    value: "set_price",
-                  },
-                ]}
-                value={bulkMode}
+                label={
+                  deliveryMode === "native_discount"
+                    ? "Discount Value"
+                    : "Bulk Update Sale Prices"
+                }
+                options={
+                  deliveryMode === "native_discount"
+                    ? [
+                        { label: "Percentage off (%)", value: "percentage" },
+                        {
+                          label: `Fixed amount off (${currencyCode})`,
+                          value: "fixed_off",
+                        },
+                      ]
+                    : [
+                        { label: "Percentage off (%)", value: "percentage" },
+                        {
+                          label: `Fixed amount off (${currencyCode})`,
+                          value: "fixed_off",
+                        },
+                        {
+                          label: `Set exact sale price (${currencyCode})`,
+                          value: "set_price",
+                        },
+                      ]
+                }
+                value={
+                  deliveryMode === "native_discount" && bulkMode === "set_price"
+                    ? "percentage"
+                    : bulkMode
+                }
                 onChange={(v) =>
-                  setBulkMode(v as "percentage" | "fixed_off" | "set_price")
+                  handleNativeDiscountChange(
+                    v as "percentage" | "fixed_off" | "set_price",
+                    bulkValue,
+                  )
                 }
               />
             </div>
-            <div style={{ width: 110 }}>
+            <div style={{ width: 120 }}>
               <TextField
                 label="Value"
                 type="number"
+                prefix={bulkMode === "fixed_off" ? currencyCode : undefined}
+                suffix={bulkMode === "percentage" ? "%" : undefined}
                 value={bulkValue}
-                onChange={setBulkValue}
+                onChange={(val) => handleNativeDiscountChange(bulkMode, val)}
                 autoComplete="off"
               />
             </div>
-            <Button onClick={applyBulkPrice} variant="primary">
-              Apply to All
-            </Button>
+            {deliveryMode === "catalog_price" && (
+              <Button onClick={applyBulkPrice} variant="primary">
+                Apply to All
+              </Button>
+            )}
           </InlineStack>
         </Box>
       )}
