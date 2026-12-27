@@ -154,6 +154,15 @@
   box-sizing: border-box;
 }
 
+.wss-calendar-card .fc .fc-daygrid-day,
+.wss-calendar-card .fc .fc-daygrid-day-frame {
+  cursor: pointer;
+}
+
+.wss-calendar-card .fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
+  background-color: #f8fafc;
+}
+
 .wss-calendar-card .fc .fc-daygrid-day:hover .wss-holiday-cell-tag {
   background: #ffffff;
   color: #0f172a;
