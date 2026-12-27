@@ -490,6 +490,11 @@ export function SimpleSaleModal({
     setItems((prev) => prev.filter((i) => i.variantId !== variantId));
   };
 
+  const removeItemsByVariantIds = (variantIds: string[]) => {
+    const idSet = new Set(variantIds);
+    setItems((prev) => prev.filter((i) => !idSet.has(i.variantId)));
+  };
+
   // Status pill counts across all items
   const statusCounts = useMemo(() => {
     let discounted = 0;
@@ -1096,24 +1101,38 @@ export function SimpleSaleModal({
                 const colCollapsed = Boolean(collapsedKeys[`col:${col.colKey}`]);
                 return (
                   <div key={col.colKey} className="wss-group-box">
-                    <button
-                      type="button"
-                      className="wss-group-header"
-                      onClick={() => toggleCollapse(`col:${col.colKey}`)}
-                    >
-                      <InlineStack gap="200" blockAlign="center">
-                        <span style={{ fontSize: 11, color: "#6b7280" }}>
-                          {colCollapsed ? "▶" : "▼"}
-                        </span>
-                        <Text as="span" variant="bodyMd" fontWeight="semibold">
-                          {col.colLabel}
-                        </Text>
-                        <Text as="span" variant="bodySm" tone="subdued">
-                          ({col.totalItems}{" "}
-                          {col.totalItems === 1 ? "item" : "items"})
-                        </Text>
-                      </InlineStack>
-                    </button>
+                    <div className="wss-group-header">
+                      <button
+                        type="button"
+                        className="wss-group-toggle"
+                        onClick={() => toggleCollapse(`col:${col.colKey}`)}
+                      >
+                        <InlineStack gap="200" blockAlign="center">
+                          <span style={{ fontSize: 11, color: "#6b7280" }}>
+                            {colCollapsed ? "▶" : "▼"}
+                          </span>
+                          <Text as="span" variant="bodyMd" fontWeight="semibold">
+                            {col.colLabel}
+                          </Text>
+                          <Text as="span" variant="bodySm" tone="subdued">
+                            ({col.totalItems}{" "}
+                            {col.totalItems === 1 ? "item" : "items"})
+                          </Text>
+                        </InlineStack>
+                      </button>
+                      <Button
+                        variant="plain"
+                        icon={XIcon}
+                        accessibilityLabel={`Remove all items in ${col.colLabel}`}
+                        onClick={() =>
+                          removeItemsByVariantIds(
+                            col.productsList.flatMap((p) =>
+                              p.variants.map((v) => v.variantId),
+                            ),
+                          )
+                        }
+                      />
+                    </div>
 
                     {!colCollapsed && (
                       <div className="wss-group-children">
@@ -1126,37 +1145,49 @@ export function SimpleSaleModal({
                           );
                           return (
                             <div key={prod.prodKey} className="wss-var-group">
-                              <button
-                                type="button"
-                                className="wss-var-group-header"
-                                onClick={() =>
-                                  toggleCollapse(`prod:${prod.prodKey}`)
-                                }
-                              >
-                                <InlineStack gap="200" blockAlign="center">
-                                  <span style={{ fontSize: 11, color: "#6b7280" }}>
-                                    {prodCollapsed ? "▶" : "▼"}
-                                  </span>
-                                  <Thumbnail
-                                    source={
-                                      prod.imageUrl ||
-                                      "https://cdn.shopify.com/s/files/1/0533/2089/files/placeholder-images-image_small.png"
-                                    }
-                                    alt={prod.productTitle}
-                                    size="extraSmall"
-                                  />
-                                  <Text
-                                    as="span"
-                                    variant="bodyMd"
-                                    fontWeight="semibold"
-                                  >
-                                    {prod.productTitle}
-                                  </Text>
-                                  <Text as="span" variant="bodySm" tone="subdued">
-                                    ({prod.variants.length} variations)
-                                  </Text>
-                                </InlineStack>
-                              </button>
+                              <div className="wss-var-group-header">
+                                <button
+                                  type="button"
+                                  className="wss-group-toggle"
+                                  onClick={() =>
+                                    toggleCollapse(`prod:${prod.prodKey}`)
+                                  }
+                                >
+                                  <InlineStack gap="200" blockAlign="center">
+                                    <span style={{ fontSize: 11, color: "#6b7280" }}>
+                                      {prodCollapsed ? "▶" : "▼"}
+                                    </span>
+                                    <Thumbnail
+                                      source={
+                                        prod.imageUrl ||
+                                        "https://cdn.shopify.com/s/files/1/0533/2089/files/placeholder-images-image_small.png"
+                                      }
+                                      alt={prod.productTitle}
+                                      size="extraSmall"
+                                    />
+                                    <Text
+                                      as="span"
+                                      variant="bodyMd"
+                                      fontWeight="semibold"
+                                    >
+                                      {prod.productTitle}
+                                    </Text>
+                                    <Text as="span" variant="bodySm" tone="subdued">
+                                      ({prod.variants.length} variations)
+                                    </Text>
+                                  </InlineStack>
+                                </button>
+                                <Button
+                                  variant="plain"
+                                  icon={XIcon}
+                                  accessibilityLabel={`Remove all variations of ${prod.productTitle}`}
+                                  onClick={() =>
+                                    removeItemsByVariantIds(
+                                      prod.variants.map((v) => v.variantId),
+                                    )
+                                  }
+                                />
+                              </div>
                               {!prodCollapsed && (
                                 <div className="wss-group-children">
                                   {prod.variants.map((v) =>
