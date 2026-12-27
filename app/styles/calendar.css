@@ -19,11 +19,18 @@
   --fc-today-bg-color: #eff6ff;
 }
 
+.wss-calendar-card .fc .fc-button-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .wss-calendar-card .fc .fc-button,
 .wss-calendar-card .fc .fc-button-group > .fc-button {
   font-size: 13px;
   font-weight: 500;
-  border-radius: 8px;
+  border-radius: 8px !important;
+  margin-left: 0 !important;
   padding: 6px 12px;
   text-transform: capitalize;
   box-shadow: none !important;
