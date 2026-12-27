@@ -11,10 +11,17 @@ export interface ShopifyOrderWebhookPayload {
   total_discounts?: string;
   cancelled_at?: string | null;
   discount_applications?: Array<{
+    type?: string;
+    code?: string;
     title?: string;
     value?: string;
     value_type?: string;
     target_type?: string;
+  }>;
+  discount_codes?: Array<{
+    code?: string;
+    amount?: string;
+    type?: string;
   }>;
   line_items?: Array<{
     product_id?: number | string | null;
@@ -71,7 +78,35 @@ export async function recordOrderAttribution(
   const currencyCode = payload.currency || "USD";
   let attributedCount = 0;
 
+  // Collect all discount codes actually applied to this order (case-insensitive)
+  const appliedCodes = new Set<string>();
+  for (const dc of payload.discount_codes ?? []) {
+    if (dc?.code) appliedCodes.add(dc.code.trim().toLowerCase());
+  }
+  for (const da of payload.discount_applications ?? []) {
+    if (da?.code) appliedCodes.add(da.code.trim().toLowerCase());
+  }
+
   for (const campaign of activeCampaigns) {
+    let config: Record<string, unknown> = {};
+    try {
+      config = JSON.parse(campaign.configJson || "{}");
+    } catch {
+      config = {};
+    }
+
+    const isCodeCampaign = config.discountMethod === "code";
+    const expectedCode =
+      isCodeCampaign && typeof config.discountCode === "string"
+        ? config.discountCode.trim().toLowerCase()
+        : "";
+    const codeWasApplied = Boolean(expectedCode && appliedCodes.has(expectedCode));
+
+    // If this is a Discount Code campaign, only attribute orders where that exact code was used
+    if (isCodeCampaign && expectedCode && !codeWasApplied) {
+      continue;
+    }
+
     let qualified = false;
     let revenue = 0;
     let discountTotal = 0;
@@ -112,20 +147,13 @@ export async function recordOrderAttribution(
         }
       }
     } else {
-      let config: Record<string, unknown> = {};
-      try {
-        config = JSON.parse(campaign.configJson || "{}");
-      } catch {
-        config = {};
-      }
-
       if (
         campaign.discountType === "total_spend" ||
         campaign.discountType === "free_shipping" ||
         campaign.discountType === "free_products"
       ) {
         const threshold = Number(config.threshold ?? 0);
-        if (orderSubtotal >= threshold) {
+        if (codeWasApplied || orderSubtotal >= threshold) {
           qualified = true;
           revenue = orderSubtotal;
           discountTotal = totalDiscounts;
@@ -142,13 +170,15 @@ export async function recordOrderAttribution(
           }
         }
       } else {
-        // BOGO, Bulk, Bundle — match if any discount application references the app or matching product
-        const appMatched = (payload.discount_applications ?? []).some((d) =>
-          (d.title || "").toLowerCase().includes(campaign.name.toLowerCase()) ||
-          (d.title || "").toLowerCase().includes("otterwp") ||
-          (d.title || "").toLowerCase().includes("sale scheduler"),
-        );
-        if (appMatched && totalDiscounts > 0) {
+        // BOGO, Bulk, Bundle — match when the exact discount code was used OR an automatic discount application matches
+        const appMatched =
+          codeWasApplied ||
+          (payload.discount_applications ?? []).some((d) =>
+            (d.title || "").toLowerCase().includes(campaign.name.toLowerCase()) ||
+            (d.title || "").toLowerCase().includes("otterwp") ||
+            (d.title || "").toLowerCase().includes("sale scheduler"),
+          );
+        if (appMatched && (codeWasApplied || totalDiscounts > 0)) {
           qualified = true;
           revenue = orderSubtotal;
           discountTotal = totalDiscounts;
