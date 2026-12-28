@@ -11,13 +11,17 @@ import {
   Text,
 } from "@shopify/polaris";
 import { AnalyticsCharts } from "../components/AnalyticsCharts";
-import { getMonthlyAnalytics } from "../lib/analytics.server";
+import {
+  getMonthlyAnalytics,
+  reconcileLegacyOrderAttributions,
+} from "../lib/analytics.server";
 import { downloadAuthenticatedCsv } from "../lib/download-csv.client";
 import { DISCOUNT_TYPE_META, type DiscountType } from "../lib/types";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
+  await reconcileLegacyOrderAttributions(session.shop, admin);
   const analytics = await getMonthlyAnalytics(session.shop, 30);
   return { analytics };
 };
