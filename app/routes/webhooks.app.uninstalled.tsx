@@ -14,6 +14,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         where: { shop, priceApplied: true },
         data: { priceApplied: false, status: "paused" },
       }),
+      // Shopify automatically deletes all app-owned Function discounts on uninstall.
+      // Clear their stale GIDs so a subsequent reinstall never reports dead IDs as synced.
+      prisma.campaign.updateMany({
+        where: {
+          shop,
+          shopifyDiscountKind: { in: ["app_function", "app_code_function"] },
+        },
+        data: { shopifyDiscountId: null },
+      }),
       prisma.shopSettings.updateMany({
         where: { shop },
         data: { shopifyDiscountId: null },

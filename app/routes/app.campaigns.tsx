@@ -14,13 +14,19 @@ import {
   Text,
   TextField,
 } from "@shopify/polaris";
+import { getShopBillingStatus } from "../lib/billing.server";
 import { listCampaigns } from "../lib/campaign-service.server";
+import { reconcileShopifyDiscounts } from "../lib/discount-importer.server";
 import { downloadAuthenticatedCsv } from "../lib/download-csv.client";
 import { DISCOUNT_TYPE_META, type CampaignStatus } from "../lib/types";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
+  const billing = await getShopBillingStatus(session.shop, admin);
+  await reconcileShopifyDiscounts(session.shop, admin, {
+    canCreateDiscounts: !billing.enforced || billing.hasActivePlan,
+  }).catch(() => {});
   const campaigns = await listCampaigns(session.shop);
   return { campaigns };
 };

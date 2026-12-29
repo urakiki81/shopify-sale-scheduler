@@ -14,7 +14,7 @@ import {
   updateCampaignDates,
   type SaveCampaignInput,
 } from "../lib/campaign-service.server";
-import { importMissingShopifyDiscounts } from "../lib/discount-importer.server";
+import { reconcileShopifyDiscounts } from "../lib/discount-importer.server";
 import { syncShopMetafieldsAndDiscountFunction } from "../lib/metafield-sync.server";
 import { setShopifyDiscountPaused } from "../lib/native-discounts.server";
 import {
@@ -245,14 +245,21 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 
   if (intent === "sync_now") {
-    const imported = await importMissingShopifyDiscounts(shop, admin).catch(
-      () => ({ importedCount: 0 }),
-    );
+    const reconciled = await reconcileShopifyDiscounts(shop, admin, {
+      canCreateDiscounts: true,
+    }).catch(() => ({
+      verifiedCount: 0,
+      recreatedCount: 0,
+      unlinkedCount: 0,
+      deletedCount: 0,
+      importedCount: 0,
+    }));
     const summary = await reconcileShopSales(shop, admin);
     const campaigns = await listCampaigns(shop);
     return Response.json({
       ok: true,
-      importedCount: imported.importedCount,
+      importedCount: reconciled.importedCount,
+      reconciled,
       summary,
       campaigns,
     });

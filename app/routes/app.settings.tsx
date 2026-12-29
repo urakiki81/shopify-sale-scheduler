@@ -18,6 +18,7 @@ import {
 } from "@shopify/polaris";
 import prisma from "../db.server";
 import { getShopBillingStatus } from "../lib/billing.server";
+import { reconcileShopifyDiscounts } from "../lib/discount-importer.server";
 import { syncShopMetafieldsAndDiscountFunction } from "../lib/metafield-sync.server";
 import {
   DEFAULT_DISPLAY_SETTINGS,
@@ -29,10 +30,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, admin } = await authenticate.admin(request);
   const shop = session.shop;
 
-  const [shopSettings, billing, activeCatalogCount, syncedDiscountsCount] =
+  const billing = await getShopBillingStatus(shop, admin);
+
+  // Verify stored Shopify Discount nodes exist and restore any missing active
+  // app-function discounts before computing the synced campaigns count.
+  await reconcileShopifyDiscounts(shop, admin, {
+    canCreateDiscounts: !billing.enforced || billing.hasActivePlan,
+  }).catch(() => {});
+
+  const [shopSettings, activeCatalogCount, syncedDiscountsCount] =
     await Promise.all([
       prisma.shopSettings.findUnique({ where: { shop } }),
-      getShopBillingStatus(shop, admin),
       prisma.campaign.count({ where: { shop, priceApplied: true } }),
       prisma.campaign.count({
         where: { shop, shopifyDiscountId: { not: null } },

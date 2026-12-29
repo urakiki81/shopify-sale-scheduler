@@ -13,8 +13,9 @@ import {
 import prisma from "../db.server";
 import { CalendarWorkspace } from "../components/CalendarWorkspace";
 import { OnboardingChecklistCard } from "../components/OnboardingChecklistCard";
+import { getShopBillingStatus } from "../lib/billing.server";
 import { listCampaigns } from "../lib/campaign-service.server";
-import { importMissingShopifyDiscounts } from "../lib/discount-importer.server";
+import { reconcileShopifyDiscounts } from "../lib/discount-importer.server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -49,9 +50,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
   }
 
-  // Catch up any native Shopify Discounts created outside OtterWP
-  // (e.g., manually in Shopify Discounts or via Sidekick's Store Changes card)
-  await importMissingShopifyDiscounts(shop, admin).catch(() => {});
+  // Reconcile stored discounts against Shopify Admin (verifies existing GIDs,
+  // restores app-function discounts removed by Shopify on app uninstall once
+  // billing is active, and imports any native Shopify Discounts created outside OtterWP).
+  const billing = await getShopBillingStatus(shop, admin);
+  await reconcileShopifyDiscounts(shop, admin, {
+    canCreateDiscounts: !billing.enforced || billing.hasActivePlan,
+  }).catch(() => {});
 
   const [campaigns, agg] = await Promise.all([
     listCampaigns(shop),

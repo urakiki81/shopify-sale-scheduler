@@ -1093,30 +1093,39 @@ export async function syncCampaignToShopifyDiscount(
     };
 
     try {
-      const appRes = await admin.graphql(
-        isCodeMethod ? DISCOUNT_CODE_APP_CREATE : DISCOUNT_AUTO_APP_CREATE,
-        {
-          variables: isCodeMethod
-            ? { codeAppDiscount: appPayload }
-            : { automaticAppDiscount: appPayload },
-        },
-      );
-      const appJson = (await appRes.json()) as {
-        data?: {
-          discountAutomaticAppCreate?: {
-            automaticAppDiscount?: { discountId: string };
-            userErrors?: Array<{ field?: string[]; message: string }>;
+      const submitApp = async (discountTitle: string) => {
+        const payload = { ...appPayload, title: discountTitle };
+        const appRes = await admin.graphql(
+          isCodeMethod ? DISCOUNT_CODE_APP_CREATE : DISCOUNT_AUTO_APP_CREATE,
+          {
+            variables: isCodeMethod
+              ? { codeAppDiscount: payload }
+              : { automaticAppDiscount: payload },
+          },
+        );
+        return (await appRes.json()) as {
+          data?: {
+            discountAutomaticAppCreate?: {
+              automaticAppDiscount?: { discountId: string };
+              userErrors?: Array<{ field?: string[]; message: string }>;
+            };
+            discountCodeAppCreate?: {
+              codeAppDiscount?: { discountId: string };
+              userErrors?: Array<{ field?: string[]; message: string }>;
+            };
           };
-          discountCodeAppCreate?: {
-            codeAppDiscount?: { discountId: string };
-            userErrors?: Array<{ field?: string[]; message: string }>;
-          };
+          errors?: Array<{ message: string }>;
         };
-        errors?: Array<{ message: string }>;
       };
-      const node = isCodeMethod
-        ? appJson.data?.discountCodeAppCreate
-        : appJson.data?.discountAutomaticAppCreate;
+
+      const { json: appJson, node } = await submitWithUniqueTitle(
+        submitApp,
+        (j) =>
+          isCodeMethod
+            ? j.data?.discountCodeAppCreate
+            : j.data?.discountAutomaticAppCreate,
+      );
+
       createdId = isCodeMethod
         ? (appJson.data?.discountCodeAppCreate?.codeAppDiscount?.discountId ??
             null)

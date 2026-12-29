@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import prisma from "../db.server";
 import type { AdminGraphQLClient } from "./metafield-sync.server";
 import { syncShopMetafieldsAndDiscountFunction } from "./metafield-sync.server";
+import { syncCampaignToShopifyDiscount } from "./native-discounts.server";
 import {
   computeCampaignStatus,
   type BogoItemTarget,
@@ -263,7 +264,7 @@ const FULL_DISCOUNT_NODE_QUERY = `#graphql
 
 const LIST_SHOPIFY_DISCOUNT_IDS_QUERY = `#graphql
   query ListShopifyDiscountNodesForImport {
-    discountNodes(first: 50, reverse: true) {
+    discountNodes(first: 100, reverse: true) {
       nodes {
         id
         discount {
@@ -276,6 +277,15 @@ const LIST_SHOPIFY_DISCOUNT_IDS_QUERY = `#graphql
           ... on DiscountCodeFreeShipping { status endsAt }
         }
       }
+    }
+  }
+`;
+
+const VERIFY_DISCOUNT_NODES_QUERY = `#graphql
+  query VerifyDiscountNodesExist($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      id
+      __typename
     }
   }
 `;
@@ -1006,4 +1016,213 @@ export async function importMissingShopifyDiscounts(
   }
 
   return { importedCount };
+}
+
+/**
+ * Returns true if a campaign is backed by an app-owned Shopify Function discount
+ * (which Shopify automatically deletes whenever a merchant uninstalls the app).
+ */
+export function isAppFunctionCampaign(campaign: {
+  discountType: string;
+  shopifyDiscountKind: string | null;
+  configJson: string;
+}): boolean {
+  if (
+    campaign.shopifyDiscountKind === "app_function" ||
+    campaign.shopifyDiscountKind === "app_code_function"
+  ) {
+    return true;
+  }
+  if (
+    campaign.discountType === "bulk_discount" ||
+    campaign.discountType === "free_products" ||
+    campaign.discountType === "bundle"
+  ) {
+    return true;
+  }
+  if (campaign.discountType === "ai_create_sale") {
+    try {
+      const cfg = JSON.parse(campaign.configJson || "{}") as Record<
+        string,
+        unknown
+      >;
+      if (cfg.deliveryMode === "catalog_price") return false;
+    } catch {
+      // default native/function mode
+    }
+    return true;
+  }
+  return false;
+}
+
+export interface ReconcileDiscountsSummary {
+  verifiedCount: number;
+  recreatedCount: number;
+  unlinkedCount: number;
+  deletedCount: number;
+  importedCount: number;
+}
+
+const reconcileInFlight = new Map<string, Promise<ReconcileDiscountsSummary>>();
+
+/**
+ * Full two-way reconciliation between OtterWP's stored campaigns and Shopify Admin -> Discounts:
+ *  1. Verifies every stored `shopifyDiscountId` actually exists in Shopify Admin via `nodes(ids)`.
+ *  2. For app-owned Function discounts (Bulk, Free Gift, Auto Sale, Bundle) that Shopify
+ *     automatically deletes on app uninstall: clears the dead GID and, if the campaign has not
+ *     ended and billing allows it, re-creates the discount in Shopify Admin so both platforms match.
+ *  3. For native Shopify discounts that were deleted directly in Shopify Admin while uninstalled:
+ *     removes stale campaigns (or unlinks if they hold order analytics history).
+ *  4. Imports any native Shopify discounts missing from OtterWP.
+ *
+ * Protected by a per-shop in-flight lock so concurrent route loaders never double-create discounts.
+ */
+export function reconcileShopifyDiscounts(
+  shop: string,
+  admin: AdminGraphQLClient,
+  options?: { canCreateDiscounts?: boolean },
+): Promise<ReconcileDiscountsSummary> {
+  const existing = reconcileInFlight.get(shop);
+  if (existing) return existing;
+
+  const task = runReconcileShopifyDiscounts(shop, admin, options).finally(() => {
+    reconcileInFlight.delete(shop);
+  });
+  reconcileInFlight.set(shop, task);
+  return task;
+}
+
+async function runReconcileShopifyDiscounts(
+  shop: string,
+  admin: AdminGraphQLClient,
+  options?: { canCreateDiscounts?: boolean },
+): Promise<ReconcileDiscountsSummary> {
+  const canCreateDiscounts = options?.canCreateDiscounts !== false;
+  const now = new Date();
+
+  const campaigns = await prisma.campaign.findMany({
+    where: { shop },
+    include: { items: true },
+    orderBy: { startsAt: "asc" },
+  });
+
+  // 1. Verify all currently stored shopifyDiscountIds against Shopify Admin in batches of 100
+  const linkedIds = Array.from(
+    new Set(
+      campaigns
+        .map((c) => c.shopifyDiscountId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+
+  const existingInShopify = new Set<string>();
+  let verificationSucceeded = true;
+
+  for (let i = 0; i < linkedIds.length; i += 100) {
+    const batch = linkedIds.slice(i, i + 100);
+    try {
+      const res = await admin.graphql(VERIFY_DISCOUNT_NODES_QUERY, {
+        variables: { ids: batch },
+      });
+      const json = (await res.json()) as {
+        data?: { nodes?: Array<{ id?: string } | null> };
+        errors?: Array<{ message: string }>;
+      };
+      if (json.errors?.length && !json.data?.nodes) {
+        verificationSucceeded = false;
+        break;
+      }
+      for (const node of json.data?.nodes ?? []) {
+        if (node?.id) existingInShopify.add(node.id);
+      }
+    } catch (err) {
+      console.error(`[discount-reconcile] Failed verifying nodes for ${shop}:`, err);
+      verificationSucceeded = false;
+      break;
+    }
+  }
+
+  let verifiedCount = existingInShopify.size;
+  let recreatedCount = 0;
+  let unlinkedCount = 0;
+  let deletedCount = 0;
+  let mutated = false;
+
+  if (verificationSucceeded) {
+    for (const c of campaigns) {
+      // Skip catalog_price campaigns (they intentionally have no Shopify Discount node)
+      if (c.shopifyDiscountKind === "catalog_price") continue;
+      if (c.shopifyDiscountId && existingInShopify.has(c.shopifyDiscountId)) {
+        continue;
+      }
+
+      const appFn = isAppFunctionCampaign(c);
+      const isStillActiveOrScheduled = c.endsAt > now;
+
+      if (appFn) {
+        // App Function discount is either unlinked (after uninstall) or its stored GID vanished
+        if (c.shopifyDiscountId) {
+          await prisma.campaign.update({
+            where: { id: c.id },
+            data: { shopifyDiscountId: null },
+          });
+          unlinkedCount += 1;
+          mutated = true;
+        }
+
+        if (isStillActiveOrScheduled && canCreateDiscounts) {
+          const syncRes = await syncCampaignToShopifyDiscount(
+            { ...c, shopifyDiscountId: null },
+            admin,
+          );
+          if (syncRes.shopifyDiscountId) {
+            recreatedCount += 1;
+            verifiedCount += 1;
+            mutated = true;
+          }
+        } else if (!isStillActiveOrScheduled && c.status !== "ended") {
+          await prisma.campaign.update({
+            where: { id: c.id },
+            data: { shopifyDiscountId: null, status: "ended" },
+          });
+          mutated = true;
+        }
+      } else if (c.shopifyDiscountId) {
+        // Native Shopify discount whose stored GID no longer exists in Shopify Admin
+        // (deleted directly in Shopify Admin while uninstalled or during a missed webhook).
+        const attrCount = await prisma.orderAttribution.count({
+          where: { campaignId: c.id },
+        });
+        if (attrCount === 0) {
+          await prisma.campaign.delete({ where: { id: c.id } });
+          deletedCount += 1;
+        } else {
+          await prisma.campaign.update({
+            where: { id: c.id },
+            data: { shopifyDiscountId: null, status: "ended" },
+          });
+          unlinkedCount += 1;
+        }
+        mutated = true;
+      }
+    }
+  }
+
+  // 2. Import any native Shopify discounts created outside OtterWP
+  const imported = await importMissingShopifyDiscounts(shop, admin).catch(
+    () => ({ importedCount: 0 }),
+  );
+
+  // 3. Refresh storefront metafields & Sidekick summary if anything changed
+  if (mutated && imported.importedCount === 0) {
+    await syncShopMetafieldsAndDiscountFunction(shop, admin).catch(() => {});
+  }
+
+  return {
+    verifiedCount,
+    recreatedCount,
+    unlinkedCount,
+    deletedCount,
+    importedCount: imported.importedCount,
+  };
 }
